@@ -1,0 +1,134 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+
+<title>An AJAX Tree</title>
+
+<!-- YUI CSS and JavaScript files: -->
+
+<link rel="stylesheet" type="text/css" href="yui/treeview/assets/combo.css">
+<script type="text/javascript" src="yui/treeview/combo.js"></script>
+
+</head>
+
+<body>
+<h1>Click a Node</h1>
+<div id="AjaxTreeDiv"></div>
+
+<div id="treeView"></div>
+    
+<script type="text/javascript">
+
+function buildAjaxTree() {
+  var obNode;
+  var obAjaxTree;
+  var treeRoot;
+  
+  obAjaxTree = new YAHOO.widget.TreeView ("AjaxTreeDiv");
+  obAjaxTree.setDynamicLoad(makeMoreNodes,0);
+  treeRoot = obAjaxTree.getRoot();
+  obNode = new YAHOO.widget.TextNode ("apple", treeRoot, false);
+  obAjaxTree.render();
+}
+
+function makeMoreNodes(nodeToAddTo, fnDoneWithAdd) {
+  var foundSynonyms = function (asyncRqData) {
+    var ar2RText, i;
+    var rText = asyncRqData.responseText;
+    var pattern = /[\n\r]/gm;
+    var arRText=rText.split(pattern);
+
+    //Create nodes from each row returned by thesaurus query
+    //Each row looks like this: noun|syn|"the word"
+    for (i=0; i<arRText.length; i++) {
+      pattern = /\|/gm; 
+      ar2RText=arRText[i].split(pattern);
+      obNode = new YAHOO.widget.TextNode(ar2RText[2], 
+          asyncRqData.argument.node, false);
+    }
+ 
+    //Tell node we're done so it can unfreeze
+// and listen for new events
+    asyncRqData.argument.node.loadComplete();
+  }
+
+  var foundNoSynonyms  = function (asyncRqData) {
+    asyncRqData.argument.node.loadComplete();
+  }
+
+  // Define the actual callback object
+  var obMkNodesCb = {
+    success:foundSynonyms,
+    failure:foundNoSynonyms,
+    argument: { 
+      "node": nodeToAddTo
+    },
+    timeout: 7000
+  };
+
+  // Make the async request for data
+  var sURL = "tree.php?query=" + nodeToAddTo.label;  
+  YAHOO.util.Connect.asyncRequest('GET', sURL, obMkNodesCb, null);
+    
+}// Make more nodes
+
+//Build the tree when the DOM is finished
+YAHOO.util.Event.onDOMReady(buildAjaxTree );
+
+
+	var treeInit = function() {
+		tree = new YAHOO.widget.TreeView("treeView", [
+			'Label 0',
+			{type:'Text', label:'Label 1', editable:true},
+			{type:'Text', label:'Branch 2', editable:true, expanded:true, children:[
+				{type:'Text', label:'Branch 2-0', editable:true, children: [
+					'Label 2-0-0',
+					'Label 2-0-1'
+				]},
+				
+				{type:'Text', label:'Branch 2-1', editable:true, children: [
+					'Label 2-1-0',
+					'Label 2-1-1'
+				]},
+			]},
+			{type:'Text',label:'YAHOO', href:'http://www.yahoo.com', target:'YAHOO\'s home page'},
+			{type:'DateNode',label:'31.3.2001',editable:true, calendarConfig: {
+				DATE_FIELD_DELIMITER:".",
+				MDY_DAY_POSITION:1,
+				MDY_MONTH_POSITION:2,
+				MDY_YEAR_POSITION:3
+			}},
+			{type:'text',label:'Branch 3', editable:true, expanded:false, children:[
+				'Label 3-0',
+				'Label 3-1'
+			]}
+		]);
+		tree.render();
+
+		tree.subscribe('dblClickEvent',tree.onEventEditNode);
+		
+		tree.root.children[1].focus();
+		
+		tree.subscribe('enterKeyPressed',function(node) {
+			YAHOO.util.Dom.get('msg').innerHTML = 'Enter key pressed on node: ' + node.label;
+		});
+		tree.subscribe('clickEvent',function(oArgs) {
+			YAHOO.util.Dom.get('msg').innerHTML = 'Click on node: ' + oArgs.node.label;
+		});
+		tree.subscribe('dblClickEvent',function(oArgs) {
+			YAHOO.util.Dom.get('msg').innerHTML = 'Double click on node: ' + oArgs.node.label;
+		});
+		
+			
+	};
+
+	//Add an onDOMReady handler to build the tree when the document is ready
+    YAHOO.util.Event.onDOMReady(treeInit);
+
+
+</script>
+
+
+
+</body>
+</html>

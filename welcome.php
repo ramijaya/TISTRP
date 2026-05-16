@@ -1,0 +1,1 @@
+<div style="padding: 0px; margin: 0 auto; width:900px"><img src="images/welcome.jpg" /></div>
